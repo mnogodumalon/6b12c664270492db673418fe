@@ -1,0 +1,365 @@
+{
+  "version": 1,
+  "language": "de",
+  "understanding": {
+    "summary": "Neupatienten buchen online ohne Login einen ersten Termin in der Physiotherapie-Praxis. Die Praxis legt jede Woche freie Termine an, mit Therapeutin, Datum und Uhrzeit, Dauer (30 oder 60 Minuten) und Behandlungsart. Auf der Webseite erscheinen die freien Termine nach Tag gruppiert und lassen sich nach Behandlungsart auswählen; ein vergebener Termin ist nicht mehr buchbar. Beim Buchen gibt der Patient Vorname, Nachname, Geburtsdatum, Telefon, E-Mail und Beschwerden an und sagt, ob er eine ärztliche Verordnung hat. Mit Verordnung lädt er Foto oder PDF hoch und nennt die Krankenkasse; ohne Verordnung wird er auf die Selbstzahler-Behandlung hingewiesen. Intern sieht das Team die Buchungen pro Therapeutin im Kalender und bestätigt oder sagt sie ab.",
+    "outside_users": [
+      {
+        "who": "Neupatienten",
+        "does": "wählen online einen freien Termin nach Behandlungsart und buchen ihn mit ihren Angaben"
+      }
+    ],
+    "roles": [
+      "Praxisleitung",
+      "Therapeutin",
+      "Empfang"
+    ],
+    "main_tasks": [
+      "Freie Termine jede Woche anlegen",
+      "Buchungen pro Therapeutin im Kalender ansehen",
+      "Buchungen bestätigen oder absagen"
+    ],
+    "platform_roles": [
+      {
+        "persona": "Praxisleitung",
+        "role": "administrator",
+        "apps": [
+          "freie_termine",
+          "buchungen"
+        ]
+      },
+      {
+        "persona": "Empfang",
+        "role": "datenverarbeitung",
+        "apps": [
+          "freie_termine",
+          "buchungen"
+        ]
+      },
+      {
+        "persona": "Therapeutin",
+        "role": "standard",
+        "apps": [
+          "buchungen",
+          "freie_termine"
+        ]
+      }
+    ],
+    "wish_kind": "plain",
+    "wish_signals": []
+  },
+  "flows": [
+    {
+      "slug": "buchung-bestaetigen",
+      "label": {
+        "de": "Buchung bestätigen",
+        "en": "Confirm booking"
+      },
+      "description": "Das Team prüft eine angefragte Buchung samt Verordnung und bestätigt sie.",
+      "priority": "must",
+      "writes": [
+        {
+          "entity": "buchungen",
+          "op": "update",
+          "when": "always",
+          "fields": {
+            "buchungsstatus": "fixed:bestaetigt"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [],
+      "brief": "# Flow `buchung-bestaetigen` — Buchung bestätigen\nDas Team prüft eine angefragte Buchung samt Verordnung und bestätigt sie.\n\n## Your hook — import it, never rebuild what it owns\n`import { useBuchungBestaetigenFlow } from '@/lib/journey/flows/BuchungBestaetigen';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. This flow CHANGES a record of `buchungen`: `{...flow.picks.buchungen.select} {...flow.pick('buchungen')}` picks it, the hook prefills the form with its current values and updates THAT record — never a create step, never a list from useDashboardData. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Offene Buchung mit Status Angefragt auswählen\n2. Angaben und Verordnung des Patienten prüfen\n3. Buchung bestätigen\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- updates `buchungen`:\n    - `buchungsstatus`: fixed value `bestaetigt` — set it in the plan step's values, never ask\n\n## Reads\n- `buchungen` columns termin, vorname, nachname, telefon, beschwerden, hat_verordnung, verordnung_datei, krankenkasse, buchungsstatus\n\n## Success page\n- the success page offers the way back — `undo={flow.undo}` on <SuccessStep>: „Bestätigung zurücknehmen“ sets buchungsstatus=angefragt\n- shows: `buchungen.buchungsstatus`\n- next flows to offer: `buchung-absagen`\n\n## Never write these — another flow or a tool owns them\n- `freie_termine.terminstatus` (owner: intent `buchung-absagen`)\n"
+    },
+    {
+      "slug": "buchung-absagen",
+      "label": {
+        "de": "Buchung absagen",
+        "en": "Cancel booking"
+      },
+      "description": "Das Team sagt eine Buchung ab; der Termin wird dadurch wieder frei.",
+      "priority": "must",
+      "writes": [
+        {
+          "entity": "buchungen",
+          "op": "update",
+          "when": "always",
+          "fields": {
+            "buchungsstatus": "fixed:abgesagt"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        },
+        {
+          "entity": "freie_termine",
+          "op": "update",
+          "when": "always",
+          "fields": {
+            "terminstatus": "fixed:frei"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [],
+      "brief": "# Flow `buchung-absagen` — Buchung absagen\nDas Team sagt eine Buchung ab; der Termin wird dadurch wieder frei.\n\n## Your hook — import it, never rebuild what it owns\n`import { useBuchungAbsagenFlow } from '@/lib/journey/flows/BuchungAbsagen';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. This flow CHANGES a record of `buchungen`: `{...flow.picks.buchungen.select} {...flow.pick('buchungen')}` picks it, the hook prefills the form with its current values and updates THAT record — never a create step, never a list from useDashboardData. This flow CHANGES a record of `freie_termine`: `{...flow.picks.freie_termine.select} {...flow.pick('freie_termine')}` picks it, the hook prefills the form with its current values and updates THAT record — never a create step, never a list from useDashboardData. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Buchung mit Status Angefragt oder Bestätigt auswählen\n2. Buchung absagen\n3. Der zugehörige Termin wird wieder auf Frei gesetzt\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- updates `buchungen`:\n    - `buchungsstatus`: fixed value `abgesagt` — set it in the plan step's values, never ask\n- updates `freie_termine`:\n    - `terminstatus`: fixed value `frei` — set it in the plan step's values, never ask\n\n## Reads\n- `buchungen` columns termin, vorname, nachname, telefon, buchungsstatus\n\n## Success page\n- the success page offers the way back — `undo={flow.undo}` on <SuccessStep>: „Absage zurücknehmen“ sets buchungsstatus=angefragt\n- shows: `buchungen.buchungsstatus`, `freie_termine.terminstatus`\n- next flows to offer: `buchung-bestaetigen`\n\n## Never write these — another flow or a tool owns them\n"
+    }
+  ],
+  "public_pages": [
+    {
+      "slug": "termin-buchen",
+      "purpose": "Neupatienten sehen die noch freien Termine nach Tag gruppiert (ohne Daten anderer Patienten), wählen nach Behandlungsart und buchen einen Termin mit ihren Angaben. Nur Termine mit Status Frei erscheinen, vergebene Termine sind nicht mehr buchbar. Mit Verordnung lädt der Patient Foto oder PDF hoch und nennt die Krankenkasse; ohne Verordnung erscheint der Hinweis, dass es eine Selbstzahler-Behandlung ist. Die Beschwerden sind Pflicht.",
+      "designed": true,
+      "publish": true,
+      "lists": [
+        {
+          "entity": "freie_termine",
+          "columns": [
+            "beginn",
+            "therapeutin",
+            "dauer",
+            "behandlungsart"
+          ],
+          "filter": {
+            "mode": "all",
+            "conditions": [
+              {
+                "field": "terminstatus",
+                "op": "eq",
+                "value": "frei"
+              }
+            ]
+          },
+          "max_records": null
+        }
+      ],
+      "creates": [
+        {
+          "entity": "buchungen",
+          "fields": {
+            "termin": "picked",
+            "vorname": "user",
+            "nachname": "user",
+            "geburtsdatum": "user",
+            "telefon": "user",
+            "email": "user",
+            "beschwerden": "user",
+            "hat_verordnung": "user",
+            "verordnung_datei": "user",
+            "krankenkasse": "user"
+          },
+          "fixed": {
+            "buchungsstatus": "angefragt"
+          },
+          "multiple": false,
+          "show_when": [
+            {
+              "field": "verordnung_datei",
+              "when": "hat_verordnung",
+              "values": [
+                "true"
+              ],
+              "op": "in",
+              "unheld": ""
+            },
+            {
+              "field": "krankenkasse",
+              "when": "hat_verordnung",
+              "values": [
+                "true"
+              ],
+              "op": "in",
+              "unheld": ""
+            }
+          ],
+          "previews": [],
+          "derived": []
+        }
+      ],
+      "visitor_fields": [],
+      "page_sets": [],
+      "record_key": {},
+      "editable": {},
+      "edit_own": false,
+      "link_param": null,
+      "door_per_record": null,
+      "vote": null,
+      "entry": {
+        "entity": "buchungen",
+        "fields": [
+          {
+            "key": "vorname",
+            "required": true
+          },
+          {
+            "key": "nachname",
+            "required": true
+          },
+          {
+            "key": "geburtsdatum",
+            "required": true
+          },
+          {
+            "key": "telefon",
+            "required": true
+          },
+          {
+            "key": "email",
+            "required": true
+          },
+          {
+            "key": "beschwerden",
+            "required": true
+          },
+          {
+            "key": "hat_verordnung",
+            "required": false
+          },
+          {
+            "key": "verordnung_datei",
+            "required": false,
+            "when": {
+              "field": "hat_verordnung",
+              "values": [
+                "true"
+              ],
+              "op": "in"
+            }
+          },
+          {
+            "key": "krankenkasse",
+            "required": false,
+            "when": {
+              "field": "hat_verordnung",
+              "values": [
+                "true"
+              ],
+              "op": "in"
+            }
+          }
+        ],
+        "linkRef": null,
+        "shownRef": "termin",
+        "subject": {
+          "entity": "freie_termine",
+          "parentRef": null,
+          "mode": "all",
+          "conditions": [
+            {
+              "field": "terminstatus",
+              "value": "frei"
+            }
+          ],
+          "maxRecords": null,
+          "title": "beginn",
+          "body": [
+            "therapeutin",
+            "dauer",
+            "behandlungsart"
+          ],
+          "scopedByDoor": false
+        },
+        "keyField": null,
+        "deviceFields": [],
+        "entries": null,
+        "reads": {
+          "freie_termine": [
+            "terminstatus"
+          ],
+          "buchungen": [
+            "buchungsstatus"
+          ]
+        },
+        "unheld": [],
+        "systemFields": [],
+        "multiRef": null,
+        "parent": null,
+        "children": null,
+        "previews": [],
+        "overview": null,
+        "choices": [
+          {
+            "id": "slot",
+            "on": {
+              "part": "main",
+              "field": "termin"
+            },
+            "source": {
+              "kind": "shown"
+            },
+            "taken": {
+              "entity": "buchungen",
+              "per": null,
+              "keys": [
+                "termin"
+              ],
+              "free": {
+                "statusField": "buchungsstatus",
+                "freeKeys": [
+                  "abgesagt"
+                ]
+              },
+              "skip": null
+            },
+            "max": {
+              "each": 1,
+              "stock": null,
+              "perSend": null
+            }
+          }
+        ]
+      },
+      "brief": "# Public page `termin-buchen`\nNeupatienten sehen die noch freien Termine nach Tag gruppiert (ohne Daten anderer Patienten), wählen nach Behandlungsart und buchen einen Termin mit ihren Angaben. Nur Termine mit Status Frei erscheinen, vergebene Termine sind nicht mehr buchbar. Mit Verordnung lädt der Patient Foto oder PDF hoch und nennt die Krankenkasse; ohne Verordnung erscheint der Hinweis, dass es eine Selbstzahler-Behandlung ist. Die Beschwerden sind Pflicht.\n\n## Lists (declare exactly these in the surface)\n- `freie_termine`: columns `beginn`, `therapeutin`, `dauer`, `behandlungsart`, filter {\"mode\": \"all\", \"conditions\": [{\"field\": \"terminstatus\", \"op\": \"eq\", \"value\": \"frei\"}]}\n\n## Creates (declare exactly these in the surface)\n- `buchungen`: visitor fields `termin`, `vorname`, `nachname`, `geburtsdatum`, `telefon`, `email`, `beschwerden`, `hat_verordnung`, `verordnung_datei`, `krankenkasse`; preset_fields {\"buchungsstatus\": \"angefragt\"}\n\n## Availability — mechanical, write nothing for it\nA picker (`useRecordSearch`) never offers a record another record already takes (a booked slot) — the layer leaves it out. To SHOW booked periods, call `useOccupancy(port, '<entity>')` and hand `blocked` to AvailabilityRangePicker; the integration gives the page exactly that read (dates or the reference, never who booked). Never declare a list of bookings with names or contacts to work availability out yourself.\n\nPublish: never from here — every page starts as a draft; the owner publishes it under Verwaltung → Öffentliche Seiten after the build (the plan wishes it published)\n"
+    }
+  ],
+  "tools": [
+    {
+      "id": "termin-sperren",
+      "purpose": "Läuft bei jeder neuen Buchung und setzt den gebuchten Termin auf Gebucht, damit er auf der Webseite nicht mehr erscheint. Die Buchung selbst wird nicht verändert."
+    },
+    {
+      "id": "neue-buchung-melden",
+      "purpose": "Läuft bei jeder neuen Buchung und schickt dem Team eine Mail an den Schlüsselinhaber mit Patient, Termin und Beschwerden aus der Buchung. Es werden keine Daten geschrieben."
+    }
+  ],
+  "covered_by_platform": [
+    {
+      "wish": "Termine und Buchungen anlegen, bearbeiten, löschen",
+      "feature": "record_form"
+    },
+    {
+      "wish": "Buchungen pro Therapeutin auswerten",
+      "feature": "distribution_view"
+    },
+    {
+      "wish": "Termine und Buchungen suchen und filtern",
+      "feature": "search_filter"
+    }
+  ],
+  "ownership": {
+    "buchungen": {
+      "buchungsstatus": "intent:buchung-absagen"
+    },
+    "freie_termine": {
+      "terminstatus": "tool:termin-sperren"
+    }
+  },
+  "dashboard": {
+    "focus": [
+      "Kalender der Buchungen pro Therapeutin, gruppiert nach Tag und Uhrzeit",
+      "Neue Buchungen mit Status Angefragt zum Bestätigen oder Absagen",
+      "Noch freie Termine der kommenden Woche"
+    ],
+    "hints": [
+      "Buchungen mit Status Abgesagt geben den Termin wieder frei",
+      "Verordnung als Foto oder PDF an der Buchung prüfen"
+    ],
+    "views": [],
+    "writes": [],
+    "wishes": []
+  }
+}

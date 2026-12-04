@@ -1,0 +1,26 @@
+{
+  "pages": {
+    "en": {
+      "Absagen": "Decline",
+      "Alle": "All",
+      "Alles bestätigt — lege neue freie Termine an.": "All confirmed — create new open slots.",
+      "Alles bestätigt — nächster freier Termin {0}": "All confirmed — next open slot {0}",
+      "Alles bestätigt — {0} noch frei in den nächsten 7 Tagen.": "All confirmed — {0} still free in the next 7 days.",
+      "Angefragt": "Requested",
+      "Bestätigen": "Confirm",
+      "Frei in 7 Tagen": "Free in 7 days",
+      "Freie Termine anlegen": "Create open slots",
+      "Freier Termin": "Open slot",
+      "Heute": "Today",
+      "Heute kommen {0}.": "{0} coming today.",
+      "Keine freien Termine in den nächsten 7 Tagen.": "No open slots in the next 7 days.",
+      "Neue Buchungen zum Bestätigen": "New bookings to confirm",
+      "Noch frei in den nächsten 7 Tagen": "Still free in the next 7 days",
+      "Termine anlegen": "Create appointments",
+      "Verordnung": "Prescription",
+      "Zu bestätigen": "To confirm",
+      "{0} warten auf deine Bestätigung — {1} offen.": "{0} waiting for your confirmation — {1} open."
+    }
+  },
+  "v": 1
+}
